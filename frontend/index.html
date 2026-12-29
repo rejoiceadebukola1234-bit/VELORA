@@ -1,146 +1,477 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Velora</title>
-<style>
-  :root { --bg:#fafaff; --card:#fff; --text:#17162b; --accent:#5b3df5; color-scheme: light; }
-  :root.dark { --bg:#0f0e1a; --card:#1b1930; --text:#eeecff; --accent:#9d8bff; color-scheme: dark; }
-  body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); max-width: 640px; margin: 0 auto; padding: 24px 16px; transition: background .3s; }
-  h1 { text-align: center; font-size: 44px; margin: 24px 0 4px; color: var(--accent); }
-  .center { text-align: center; opacity: .75; }
-  input, select, button { font: inherit; color: inherit; background: var(--card); border: 1px solid #8886; border-radius: 24px; padding: 10px 16px; }
-  #q { width: 100%; box-sizing: border-box; font-size: 17px; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .chip { font-size: 14px; padding: 6px 12px; }
-  article { background: var(--card); border-radius: 16px; padding: 16px; margin-top: 14px; animation: rise .3s both; }
-  article a { color: var(--accent); font-size: 18px; }
-  small { display: block; opacity: .65; overflow-wrap: anywhere; margin: 4px 0; }
-  #theme { float: right; }
-  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8f9fc">
+  <meta name="description" content="Velora is an independent search experience. Discover, understand and explore.">
+  <title>Velora — Discover. Understand. Explore.</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg:#f8f9fc; --surface:#fff; --surface-soft:#f0f2f9;
+      --text:#20243a; --muted:#777d92; --accent:#6554e8;
+      --accent-hover:#5040d2; --border:#e6e8f0;
+      --shadow:0 12px 40px rgba(39,37,83,.08); --result-link:#16834c;
+    }
+    :root.dark {
+      color-scheme:dark;
+      --bg:#10111c; --surface:#191b2b; --surface-soft:#222438;
+      --text:#f0f1fa; --muted:#a0a4ba; --accent:#a394ff;
+      --accent-hover:#b6aaff; --border:#30334a;
+      --shadow:0 12px 40px rgba(0,0,0,.24); --result-link:#72d4a1;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);
+      font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      transition:background .25s ease,color .25s ease;overflow-x:hidden}
+    button,input,select{font:inherit}
+    button{cursor:pointer}
+    button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{
+      outline:3px solid var(--accent);outline-offset:3px}
+    .ambient{position:fixed;z-index:-1;border-radius:50%;filter:blur(90px);
+      opacity:.14;pointer-events:none;animation:drift 12s ease-in-out infinite alternate}
+    .ambient-one{width:300px;height:300px;top:80px;left:-160px;background:#7162ff}
+    .ambient-two{width:340px;height:340px;top:360px;right:-190px;background:#47c7c1;animation-delay:-5s}
+    @keyframes drift{from{transform:translate(0,0)}to{transform:translate(35px,45px)}}
+    .topbar{width:min(1160px,calc(100% - 40px));margin:0 auto;min-height:82px;
+      display:flex;align-items:center;justify-content:space-between;gap:20px}
+    .brand{display:inline-flex;align-items:center;gap:10px;color:var(--text);
+      text-decoration:none;font-weight:800;font-size:25px;letter-spacing:-1.2px}
+    .brand-mark{width:35px;height:35px;border-radius:12px;display:grid;place-items:center;
+      color:#fff;background:linear-gradient(145deg,#8875ff,#5141d1);
+      box-shadow:0 5px 15px rgba(101,84,232,.3)}
+    .brand-mark svg{width:22px;height:22px}
+    .top-nav{display:flex;align-items:center;gap:8px}
+    .nav-button{border:0;background:transparent;color:var(--muted);padding:10px 14px;
+      border-radius:12px;font-size:14px;font-weight:600;transition:.2s;text-decoration:none}
+    .nav-button:hover,.nav-button.active{color:var(--accent);background:var(--surface-soft)}
+    .icon-button{width:42px;height:42px;border:1px solid var(--border);border-radius:50%;
+      display:grid;place-items:center;color:var(--text);background:var(--surface);transition:.2s}
+    .icon-button:hover{border-color:var(--accent);transform:translateY(-2px)}
+    .icon-button svg{width:19px;height:19px}
+    .page{width:min(1080px,calc(100% - 36px));margin:0 auto}
+    .search-area{padding:100px 0 35px;text-align:center;transition:padding .35s ease}
+    .hero-copy{animation:fade-up .7s ease both}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;
+      border:1px solid var(--border);background:var(--surface);border-radius:30px;
+      color:var(--muted);font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+    .eyebrow-dot{width:7px;height:7px;background:#55c59b;border-radius:50%;box-shadow:0 0 12px #55c59b}
+    .hero-title{margin:27px 0 5px;font-size:clamp(58px,10vw,94px);font-weight:850;
+      letter-spacing:-6px;line-height:1.05;background:linear-gradient(110deg,#5544d6 15%,#8a75ff 55%,#38bdb5 100%);
+      background-clip:text;-webkit-background-clip:text;color:transparent}
+    .hero-subtitle{margin:15px 0 32px;font-size:17px;color:var(--muted);letter-spacing:.2px}
+    .search-form{width:min(700px,100%);margin:0 auto;position:relative;z-index:5;animation:fade-up .8s ease both}
+    .search-box{width:100%;min-height:65px;display:flex;align-items:center;gap:12px;
+      padding:7px 9px 7px 21px;background:var(--surface);border:1px solid var(--border);
+      border-radius:40px;box-shadow:var(--shadow);transition:border .2s,box-shadow .2s,transform .2s}
+    .search-box:focus-within{border-color:var(--accent);box-shadow:0 10px 40px rgba(101,84,232,.15);transform:translateY(-2px)}
+    .search-icon{width:22px;height:22px;flex-shrink:0;color:var(--muted)}
+    #q{width:100%;min-width:0;height:45px;padding:0;border:0;outline:0;background:transparent;color:var(--text);font-size:16px}
+    #q::placeholder{color:var(--muted);opacity:.85}
+    .search-tool{width:39px;height:39px;flex-shrink:0;border:0;border-radius:50%;background:transparent;
+      color:var(--muted);display:grid;place-items:center}
+    .search-tool:hover{background:var(--surface-soft);color:var(--accent)}
+    .search-tool svg{width:19px;height:19px}
+    .clear-button[hidden]{display:none}
+    .search-submit{min-width:48px;height:48px;border:0;border-radius:50%;display:grid;place-items:center;
+      color:#fff;background:linear-gradient(135deg,#7764f4,#5141d1);
+      box-shadow:0 5px 14px rgba(101,84,232,.25);transition:transform .2s,filter .2s}
+    .search-submit:hover{transform:scale(1.06);filter:brightness(1.08)}
+    .search-submit svg{width:21px;height:21px}
+    .search-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:22px}
+    .action-button{border:1px solid var(--border);color:var(--text);background:var(--surface);
+      padding:11px 18px;border-radius:25px;font-size:13px;font-weight:650;transition:.2s}
+    .action-button:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-2px)}
+    .action-button.primary{border-color:transparent;color:#fff;background:var(--accent)}
+    .action-button.primary:hover{background:var(--accent-hover);color:#fff}
+    .suggestions{position:absolute;top:calc(100% + 8px);left:0;right:0;padding:8px;
+      border:1px solid var(--border);border-radius:20px;background:var(--surface);box-shadow:var(--shadow);
+      text-align:left;overflow:hidden}
+    .suggestions[hidden]{display:none}
+    .suggestion-item{width:100%;display:flex;align-items:center;gap:12px;border:0;border-radius:12px;
+      padding:12px;background:transparent;color:var(--text);text-align:left;font-size:14px}
+    .suggestion-item:hover{background:var(--surface-soft)}
+    .suggestion-item svg{width:17px;height:17px;color:var(--muted);flex-shrink:0}
+    .discovery{padding:30px 0 85px;animation:fade-up .9s ease both}
+    .discovery-heading{margin:0 0 15px;color:var(--muted);font-size:12px;font-weight:750;
+      letter-spacing:1.3px;text-transform:uppercase}
+    .topic-list,.history-list{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+    .topic-chip,.history-chip{border:1px solid var(--border);border-radius:30px;padding:10px 15px;
+      color:var(--muted);background:var(--surface);font-size:13px;transition:.2s}
+    .topic-chip:hover,.history-chip:hover{color:var(--accent);border-color:var(--accent);transform:translateY(-2px)}
+    .history-section{margin:38px auto 0;max-width:750px}
+    .history-heading{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:15px}
+    .history-heading h2{margin:0;font-size:12px;color:var(--muted);font-weight:750;letter-spacing:1.3px;text-transform:uppercase}
+    #clearHistory{background:none;border:0;color:var(--accent);font-size:12px}
+    .discovery-note{max-width:540px;margin:42px auto 0;color:var(--muted);text-align:center;font-size:13px;line-height:1.8}
+    .results-view{max-width:790px;margin:10px auto 80px;animation:fade-up .35s ease both}
+    .results-view[hidden],.discovery[hidden]{display:none}
+    .result-tabs{display:flex;gap:25px;align-items:center;overflow-x:auto;border-bottom:1px solid var(--border);
+      margin-bottom:20px;scrollbar-width:none}
+    .result-tabs button{flex-shrink:0;padding:13px 2px;border:0;border-bottom:2px solid transparent;
+      color:var(--muted);background:transparent;font-size:13px;font-weight:650}
+    .result-tabs button.active{color:var(--accent);border-bottom-color:var(--accent)}
+    .result-tabs button:disabled{cursor:not-allowed;opacity:.4}
+    .results-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+    #status{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+    #site{max-width:190px;border:1px solid var(--border);border-radius:10px;padding:9px 12px;
+      color:var(--text);background:var(--surface);font-size:12px}
+    #site[hidden]{display:none}
+    .result-card{margin:18px 0;padding:18px 20px;border:1px solid var(--border);border-radius:17px;
+      background:var(--surface);animation:fade-up .35s ease both;transition:border .2s,transform .2s,box-shadow .2s}
+    .result-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:var(--shadow)}
+    .result-domain{margin-bottom:9px;color:var(--result-link);font-size:12px;overflow-wrap:anywhere}
+    .result-title{display:inline-block;color:var(--accent);font-size:19px;line-height:1.4;font-weight:650;text-decoration:none}
+    .result-title:hover{text-decoration:underline}
+    .result-snippet{margin-top:8px;color:var(--muted);font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+    mark{color:var(--text);background:rgba(255,210,65,.3);border-radius:3px}
+    .empty-state{padding:45px 20px;background:var(--surface);border:1px solid var(--border);border-radius:18px;text-align:center}
+    .empty-state h2{font-size:18px;margin:0 0 10px}
+    .empty-state p{color:var(--muted);font-size:13px;line-height:1.8}
+    .footer{width:min(1160px,calc(100% - 40px));margin:40px auto 0;padding:23px 0;border-top:1px solid var(--border);
+      display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px}
+    .footer a{color:var(--muted);text-decoration:none}
+    .footer a:hover{color:var(--accent)}
+    .footer-links{display:flex;gap:20px}
+    .search-area.compact{padding:22px 0 12px}
+    .search-area.compact .hero-copy,.search-area.compact .search-actions{display:none}
+    .search-area.compact .search-form{max-width:700px}
+    .search-area.compact .search-box{min-height:58px}
+    .search-area.compact #q{height:40px}
+    .toast{position:fixed;z-index:20;left:50%;bottom:25px;transform:translate(-50%,20px);padding:12px 18px;
+      border-radius:12px;background:var(--text);color:var(--bg);font-size:13px;opacity:0;pointer-events:none;transition:.25s}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    @keyframes fade-up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:650px){
+      .topbar{width:calc(100% - 28px);min-height:70px}
+      .brand{font-size:22px}.brand-mark{width:32px;height:32px}
+      .top-nav{gap:0}.nav-button{padding:8px;font-size:12px}.top-nav .about-link{display:none}
+      .page{width:calc(100% - 30px)}.search-area{padding-top:85px}
+      .hero-title{font-size:67px;letter-spacing:-4px}
+      .hero-subtitle{font-size:14px;margin-bottom:27px}
+      .search-box{min-height:58px;padding-left:15px;gap:7px}
+      #q{font-size:14px}.search-tool{width:33px;height:35px}
+      .search-submit{width:42px;min-width:42px;height:42px}
+      .search-actions{gap:8px}.action-button{padding:10px 13px;font-size:12px}
+      .discovery{padding-top:25px}.topic-chip,.history-chip{padding:9px 12px;font-size:12px}
+      .results-view{margin-top:5px}.result-card{padding:15px}.result-title{font-size:17px}
+      .footer{width:calc(100% - 30px)}
+    }
+    @media(prefers-reduced-motion:reduce){
+      *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+    }
+  </style>
 </head>
 <body>
-<button id="theme" class="chip">Light / Dark</button>
-<div style="clear:both"></div>
-<h1>Velora</h1>
-<p class="center">Discover. Understand. Explore.</p>
-<input id="q" type="search" placeholder="Search Velora" autocomplete="off" aria-label="Search">
-<div id="suggestions" class="row"></div>
-<div id="history" class="row"></div>
-<div class="row"><select id="site" hidden aria-label="Filter by site"></select></div>
-<div class="row"><button id="papers" class="chip">📄 Search research papers</button></div>
-<p id="status" class="center"></p>
-<div id="results"></div>
-<script>
-const $ = (id) => document.getElementById(id);
-const store = {
-  get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
-  set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} }
-};
-let current = [], timer, latest = 0;
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
 
-function add(parent, tag, text) {
-  const el = document.createElement(tag);
-  el.textContent = text;
-  parent.appendChild(el);
-  return el;
-}
-function chip(parent, text, action) {
-  const button = add(parent, "button", text);
-  button.className = "chip";
-  button.onclick = action;
-}
-function pick(text) { $("q").value = text; run(); remember(text); }
+  <header class="topbar">
+    <a href="/" class="brand" aria-label="Velora home">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 5L10 19L13 12L16 19L22 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span><span>velora</span>
+    </a>
+    <nav class="top-nav" aria-label="Main navigation">
+      <button class="nav-button active" id="searchNav">Search</button>
+      <button class="nav-button" id="researchNav">Research</button>
+      <a class="nav-button about-link" href="#about">About</a>
+    </nav>
+    <button class="icon-button" id="themeToggle" aria-label="Switch colour theme" title="Switch theme">
+      <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/>
+      </svg>
+    </button>
+  </header>
 
-function showHistory() {
-  const items = store.get("history", []);
-  $("history").replaceChildren();
-  if ($("q").value || !items.length) return;
-  items.forEach((q) => chip($("history"), "↺ " + q, () => pick(q)));
-  chip($("history"), "Clear history", () => { store.set("history", []); showHistory(); });
-}
-function remember(q) {
-  q = q.trim();
-  if (q) store.set("history", [q, ...store.get("history", []).filter((x) => x !== q)].slice(0, 6));
-}
+  <main class="page">
+    <section class="search-area" id="searchArea">
+      <div class="hero-copy" id="heroCopy">
+        <span class="eyebrow"><span class="eyebrow-dot"></span>A new way to discover</span>
+        <h1 class="hero-title">Velora</h1>
+        <p class="hero-subtitle">Discover. Understand. Explore.</p>
+      </div>
+      <form class="search-form" id="searchForm" role="search">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>
+          </svg>
+          <input id="q" type="search" placeholder="Search anything you want to discover..." autocomplete="off" aria-label="Search Velora" aria-autocomplete="list" aria-controls="suggestions">
+          <button class="search-tool clear-button" id="clearSearch" type="button" aria-label="Clear search" title="Clear search" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>
+          </button>
+          <button class="search-tool" id="voiceSearch" type="button" aria-label="Voice search" title="Voice search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>
+            </svg>
+          </button>
+          <button class="search-submit" type="submit" aria-label="Search Velora" title="Search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          </button>
+        </div>
+        <div class="suggestions" id="suggestions" hidden></div>
+        <div class="search-actions">
+          <button class="action-button primary" type="submit">Search Velora</button>
+          <button class="action-button" type="button" id="researchAction">Explore Research</button>
+        </div>
+      </form>
+    </section>
 
-function render() {
-  $("results").replaceChildren();
-  const site = $("site").value;
-  for (const { document: doc } of current) {
-    if (site && new URL(doc.url).host !== site) continue;
-    const item = add($("results"), "article", "");
-    const link = add(item, "a", doc.title);
-    if (/^https?:\/\//i.test(doc.url)) link.href = doc.url;
-    add(item, "small", doc.url);
-    const snippet = add(item, "div", "");
-    (doc.snippet || "").split(/<mark>(.*?)<\/mark>/s).forEach((part, i) =>
-      add(snippet, i % 2 ? "mark" : "span", part));
-  }
-}
+    <section class="discovery" id="discovery">
+      <div class="discovery-heading">Ideas to explore</div>
+      <div class="topic-list">
+        <button class="topic-chip" data-query="Artificial intelligence">Artificial intelligence</button>
+        <button class="topic-chip" data-query="Computer engineering">Computer engineering</button>
+        <button class="topic-chip" data-query="Space exploration">Space exploration</button>
+        <button class="topic-chip" data-query="Renewable energy">Renewable energy</button>
+        <button class="topic-chip" data-query="Scientific discoveries">Scientific discoveries</button>
+        <button class="topic-chip" data-query="Programming languages">Programming languages</button>
+      </div>
+      <div class="history-section" id="historySection" hidden>
+        <div class="history-heading"><h2>Recent searches</h2><button id="clearHistory" type="button">Clear history</button></div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+      <p class="discovery-note">Explore information, discover useful resources and investigate ideas with Velora. Every great discovery starts with a question.</p>
+    </section>
 
-async function run() {
-  const q = $("q").value.trim(), ticket = ++latest;
-  showHistory();
-  if (!q) {
-    current = []; $("site").hidden = true; $("site").replaceChildren();
-    $("status").textContent = ""; $("suggestions").replaceChildren(); render();
-    return;
-  }
-  try {
-    const get = async (path) => (await fetch(path + "?q=" + encodeURIComponent(q))).json();
-    const [data, words] = await Promise.all([get("/search"), get("/suggest")]);
-    if (ticket !== latest) return;
-    current = data.results;
-    $("suggestions").replaceChildren();
-    words.forEach((w) => chip($("suggestions"), w, () => pick(w)));
-    $("status").textContent = !current.length ? "No results found."
-      : (data.showing ? `Showing results for “${data.showing}”. ` : "") + `${current.length} result(s)`;
-    $("site").replaceChildren(new Option("All sites", ""),
-      ...[...new Set(current.map((r) => new URL(r.document.url).host))].map((h) => new Option(h, h)));
-    $("site").hidden = !current.length;
-    render();
-  } catch {
-    if (ticket === latest) $("status").textContent = "Search failed. Check the server.";
-  }
-}
+    <section class="results-view" id="resultsView" hidden>
+      <nav class="result-tabs" aria-label="Search categories">
+        <button class="active" id="allTab" type="button">All</button>
+        <button id="researchTab" type="button">Research</button>
+        <button type="button" disabled title="Coming soon">Images</button>
+        <button type="button" disabled title="Coming soon">News</button>
+        <button type="button" disabled title="Coming soon">Videos</button>
+      </nav>
+      <div class="results-meta"><p id="status" aria-live="polite"></p><select id="site" aria-label="Filter results by website" hidden><option value="">All websites</option></select></div>
+      <div id="results"></div>
+    </section>
+  </main>
 
-$("q").oninput = () => { clearTimeout(timer); timer = setTimeout(run, 250); };
-$("q").onkeydown = (e) => { if (e.key === "Enter") { remember($("q").value); run(); } };
-$("results").onclick = () => remember($("q").value);
-$("site").onchange = render;
+  <footer class="footer" id="about">
+    <span>© <span id="year"></span> Velora. Discover more.</span>
+    <div class="footer-links"><a href="#about">About Velora</a><a href="#about">Independent search</a></div>
+  </footer>
+  <div class="toast" id="toast" role="status"></div>
 
-$("papers").onclick = async () => {
-  const q = $("q").value.trim(), ticket = ++latest;
-  if (!q) { $("status").textContent = "Type a topic, author or DOI first."; return; }
-  clearTimeout(timer); remember(q);
-  $("status").textContent = "Searching papers…";
-  $("site").hidden = true; current = []; render(); showHistory();
-  try {
-    const response = await fetch("/research?q=" + encodeURIComponent(q));
-    if (!response.ok) throw new Error();
-    const papers = await response.json();
-    if (ticket !== latest) return;
-    $("status").textContent = papers.length ? `${papers.length} paper(s) from Crossref` : "No papers found.";
-    for (const paper of papers) {
-      const item = add($("results"), "article", "");
-      add(item, "a", paper.title).href = paper.url;
-      add(item, "small", paper.details);
+  <script>
+    "use strict";
+    const $ = id => document.getElementById(id);
+    const store = {
+      get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
+      set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} }
+    };
+    let currentResults = [], activeMode = "all", suggestionTimer, latestRequest = 0, toastTimer;
+    const searchInput = $("q");
+
+    function showToast(message) {
+      const toast = $("toast"); toast.textContent = message; toast.classList.add("show");
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
     }
-  } catch {
-    if (ticket === latest) $("status").textContent = "Paper search failed. Try again.";
-  }
-};
+    function validUrl(value) {
+      try { const url = new URL(value, location.origin); return ["http:","https:"].includes(url.protocol) ? url.href : null; }
+      catch { return null; }
+    }
+    function getHostname(value) {
+      const url = validUrl(value); if (!url) return "Unknown website";
+      try { return new URL(url).hostname; } catch { return "Unknown website"; }
+    }
+    function createElement(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
+    }
+    function remember(query) {
+      query = query.trim(); if (!query) return;
+      const history = store.get("history", []);
+      store.set("history", [query, ...history.filter(item => item.toLowerCase() !== query.toLowerCase())].slice(0,8));
+      showHistory();
+    }
+    function showHistory() {
+      const history = store.get("history", []), container = $("historyList");
+      container.replaceChildren(); $("historySection").hidden = history.length === 0;
+      history.forEach(query => {
+        const button = createElement("button","history-chip","↺ " + query); button.type = "button";
+        button.addEventListener("click", () => { searchInput.value = query; runSearch("all"); });
+        container.appendChild(button);
+      });
+    }
+    function closeSuggestions() { $("suggestions").hidden = true; $("suggestions").replaceChildren(); }
+    function showSuggestions(words) {
+      const container = $("suggestions"); container.replaceChildren();
+      const uniqueWords = [...new Set((Array.isArray(words) ? words : []).filter(word => typeof word === "string" && word.trim()))].slice(0,7);
+      if (!uniqueWords.length || !searchInput.value.trim()) { closeSuggestions(); return; }
+      uniqueWords.forEach(word => {
+        const button = createElement("button","suggestion-item"); button.type = "button";
+        const icon = createElement("span");
+        icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
+        button.append(icon,createElement("span","",word));
+        button.addEventListener("click", () => { searchInput.value = word; closeSuggestions(); runSearch("all"); });
+        container.appendChild(button);
+      });
+      container.hidden = false;
+    }
+    async function loadSuggestions(query) {
+      if (!query.trim()) { closeSuggestions(); return; }
+      try {
+        const response = await fetch("/suggest?q=" + encodeURIComponent(query));
+        if (!response.ok) return;
+        const words = await response.json();
+        if (searchInput.value.trim() === query) showSuggestions(words);
+      } catch { closeSuggestions(); }
+    }
+    function renderSnippet(container, snippet) {
+      const parts = String(snippet || "").split(/<mark>(.*?)<\/mark>/gis);
+      parts.forEach((part,index) => container.appendChild(createElement(index % 2 ? "mark" : "span","",part)));
+    }
+    function renderResults() {
+      const container = $("results"), selectedSite = $("site").value; container.replaceChildren();
+      const filtered = currentResults.filter(({document:doc}) => doc && doc.url && (!selectedSite || getHostname(doc.url) === selectedSite));
+      if (!filtered.length) {
+        const empty = createElement("div","empty-state");
+        empty.append(createElement("h2","","No results found"),createElement("p","","Try different keywords or use a more specific search."));
+        container.appendChild(empty); return;
+      }
+      filtered.forEach(({document:doc}) => {
+        const card = createElement("article","result-card");
+        const domain = createElement("div","result-domain",getHostname(doc.url));
+        const title = createElement("a","result-title",doc.title || "Untitled result"), url = validUrl(doc.url);
+        if (url) { title.href = url; title.target = "_blank"; title.rel = "noopener noreferrer"; }
+        const snippet = createElement("div","result-snippet"); renderSnippet(snippet,doc.snippet);
+        card.append(domain,title,snippet); container.appendChild(card);
+      });
+    }
+    function setupSiteFilter() {
+      const select = $("site"), hosts = [...new Set(currentResults.filter(({document:doc}) => doc && doc.url).map(({document:doc}) => getHostname(doc.url)).filter(host => host !== "Unknown website"))];
+      select.replaceChildren(new Option("All websites",""));
+      hosts.forEach(host => select.add(new Option(host,host)));
+      select.hidden = hosts.length === 0; select.value = "";
+    }
+    function setMode(mode) {
+      activeMode = mode;
+      $("searchNav").classList.toggle("active",mode === "all");
+      $("researchNav").classList.toggle("active",mode === "research");
+      $("allTab").classList.toggle("active",mode === "all");
+      $("researchTab").classList.toggle("active",mode === "research");
+    }
+    function showResultsLayout() {
+      $("searchArea").classList.add("compact"); $("discovery").hidden = true; $("resultsView").hidden = false;
+    }
+    function showHomeLayout() {
+      $("searchArea").classList.remove("compact"); $("discovery").hidden = false; $("resultsView").hidden = true;
+      $("status").textContent = ""; $("site").hidden = true; $("results").replaceChildren(); closeSuggestions(); currentResults = [];
+    }
+    async function runSearch(mode = activeMode) {
+      const query = searchInput.value.trim(), ticket = ++latestRequest;
+      clearTimeout(suggestionTimer); closeSuggestions();
+      if (!query) {
+        if (mode === "research") { showToast("Enter a topic, author or DOI first."); searchInput.focus(); }
+        else showHomeLayout();
+        return;
+      }
+      setMode(mode); remember(query); showResultsLayout(); $("site").hidden = true;
+      $("site").replaceChildren(); $("results").replaceChildren();
+      $("status").textContent = mode === "research" ? "Searching academic papers..." : "Searching Velora...";
+      try {
+        if (mode === "research") {
+          const response = await fetch("/research?q=" + encodeURIComponent(query));
+          if (!response.ok) throw new Error("Research request failed");
+          const papers = await response.json(); if (ticket !== latestRequest) return;
+          $("status").textContent = Array.isArray(papers) ? `${papers.length} academic paper(s) found through Crossref.` : "No papers found.";
+          $("results").replaceChildren();
+          if (!Array.isArray(papers) || !papers.length) {
+            const empty = createElement("div","empty-state");
+            empty.append(createElement("h2","","No papers found"),createElement("p","","Try a different topic, author name or DOI."));
+            $("results").appendChild(empty); return;
+          }
+          papers.forEach(paper => {
+            const card = createElement("article","result-card"), title = createElement("a","result-title",paper.title || "Untitled paper");
+            const url = validUrl(paper.url);
+            if (url) { title.href = url; title.target = "_blank"; title.rel = "noopener noreferrer"; }
+            card.append(title,createElement("div","result-snippet",paper.details || ""));
+            $("results").appendChild(card);
+          });
+          return;
+        }
+        const response = await fetch("/search?q=" + encodeURIComponent(query));
+        if (!response.ok) throw new Error("Search request failed");
+        const data = await response.json(); if (ticket !== latestRequest) return;
+        currentResults = Array.isArray(data.results) ? data.results : [];
+        setupSiteFilter(); renderResults();
+        $("status").textContent = data.showing
+          ? `Showing results for "${data.showing}". ${currentResults.length} result(s).`
+          : `${currentResults.length} result(s) found.`;
+      } catch {
+        if (ticket !== latestRequest) return;
+        $("status").textContent = "Search could not be completed. Please check the server and try again.";
+        const empty = createElement("div","empty-state");
+        empty.append(createElement("h2","","Something went wrong"),createElement("p","","Velora couldn't connect to its search service."));
+        $("results").replaceChildren(empty);
+      }
+    }
+    $("searchForm").addEventListener("submit",event => { event.preventDefault(); runSearch(activeMode); });
+    searchInput.addEventListener("input",() => {
+      $("clearSearch").hidden = !searchInput.value; clearTimeout(suggestionTimer);
+      const query = searchInput.value.trim();
+      if (!query) { closeSuggestions(); showHomeLayout(); return; }
+      suggestionTimer = setTimeout(() => loadSuggestions(query),280);
+    });
+    searchInput.addEventListener("keydown",event => { if (event.key === "Escape") closeSuggestions(); });
+    $("clearSearch").addEventListener("click",() => {
+      searchInput.value = ""; $("clearSearch").hidden = true; showHomeLayout(); searchInput.focus();
+    });
+    $("searchNav").addEventListener("click",() => {
+      setMode("all"); searchInput.placeholder = "Search anything you want to discover...";
+      if (searchInput.value.trim()) runSearch("all"); else { showHomeLayout(); searchInput.focus(); }
+    });
+    $("researchNav").addEventListener("click",() => {
+      setMode("research"); searchInput.placeholder = "Enter a research topic, author or DOI...";
+      if (searchInput.value.trim()) runSearch("research");
+      else { searchInput.focus(); showToast("Enter a topic, author or DOI to search papers."); }
+    });
+    $("researchAction").addEventListener("click",() => {
+      setMode("research"); searchInput.placeholder = "Enter a research topic, author or DOI..."; searchInput.focus();
+      if (searchInput.value.trim()) runSearch("research");
+      else showToast("Enter a topic, author or DOI to search papers.");
+    });
+    $("allTab").addEventListener("click",() => runSearch("all"));
+    $("researchTab").addEventListener("click",() => runSearch("research"));
+    $("site").addEventListener("change",renderResults);
+    document.querySelectorAll("[data-query]").forEach(button => button.addEventListener("click",() => {
+      searchInput.value = button.dataset.query; $("clearSearch").hidden = false; runSearch("all");
+    }));
+    $("clearHistory").addEventListener("click",() => { store.set("history",[]); showHistory(); showToast("Recent searches cleared."); });
+    document.addEventListener("click",event => { if (!$("searchForm").contains(event.target)) closeSuggestions(); });
 
-const setTheme = (dark) => document.documentElement.classList.toggle("dark", dark);
-setTheme(store.get("dark", matchMedia("(prefers-color-scheme: dark)").matches));
-$("theme").onclick = () => {
-  const dark = !document.documentElement.classList.contains("dark");
-  setTheme(dark); store.set("dark", dark);
-};
-showHistory();
-</script>
+    const darkPreference = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    function setTheme(dark) {
+      document.documentElement.classList.toggle("dark",dark); store.set("dark",dark);
+      $("themeIcon").innerHTML = dark
+        ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42"/>'
+        : '<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>';
+    }
+    setTheme(store.get("dark",darkPreference));
+    $("themeToggle").addEventListener("click",() => setTheme(!document.documentElement.classList.contains("dark")));
+
+    $("voiceSearch").addEventListener("click",() => {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) { showToast("Voice search is not supported by this browser."); return; }
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-NG"; recognition.interimResults = false; recognition.maxAlternatives = 1;
+      recognition.onstart = () => showToast("Listening...");
+      recognition.onresult = event => {
+        searchInput.value = event.results[0][0].transcript;
+        $("clearSearch").hidden = false; runSearch(activeMode);
+      };
+      recognition.onerror = () => showToast("Voice search was unavailable. Please try typing.");
+      recognition.start();
+    });
+    $("year").textContent = new Date().getFullYear();
+    showHistory(); setMode("all");
+  </script>
 </body>
 </html>
