@@ -68,13 +68,13 @@ Planned Features
 
 Technology Stack
 
-Technology| Purpose
-Python| Backend and search logic
-C++| Performance-critical components
-FastAPI| Backend API
-SQLite / FTS5| Initial database and text search
-HTML, CSS, JavaScript| User interface
-Git| Version control
+Technology and Purpose
+Python - Backend and search logic
+C++ - Performance-critical components
+FastAPI- Backend API
+SQLite / FTS5 - Initial database and text search
+HTML, CSS, JavaScript - User interface
+Git - Version control
 
 Development Philosophy
 
