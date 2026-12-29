@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Velora</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 24px 16px; }
+  h1 { text-align: center; margin-bottom: 4px; }
+  p.tag { text-align: center; opacity: .7; margin-top: 0; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; padding: 12px 16px; font-size: 16px; border-radius: 24px; border: 1px solid #888; }
+  button { padding: 12px 18px; border-radius: 24px; border: 0; background: #5b3df5; color: #fff; }
+  article { margin-top: 24px; }
+  article a { font-size: 18px; }
+  small { display: block; opacity: .7; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>Velora</h1>
+<p class="tag">Discover. Understand. Explore.</p>
+<form id="form">
+  <input id="q" type="search" placeholder="Search Velora" autocomplete="off">
+  <button>Search</button>
+</form>
+<div id="results"></div>
+<script>
+const results = document.getElementById("results");
+
+function add(parent, tag, text) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  parent.appendChild(el);
+  return el;
+}
+
+document.getElementById("form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const q = document.getElementById("q").value;
+  try {
+    const data = await (await fetch("/search?q=" + encodeURIComponent(q))).json();
+    results.replaceChildren();
+    if (!data.results.length) add(results, "p", "No results found.");
+    for (const { document: doc } of data.results) {
+      const item = add(results, "article", "");
+      const link = add(item, "a", doc.title);
+      if (/^https?:\/\//i.test(doc.url)) link.href = doc.url;
+      add(item, "small", doc.url);
+      const snippet = add(item, "div", "");
+      // Text is inserted safely; only the highlight markers become elements.
+      doc.snippet.split(/<mark>(.*?)<\/mark>/s).forEach((part, i) =>
+        add(snippet, i % 2 ? "mark" : "span", part));
+    }
+  } catch (error) {
+    results.textContent = "Search failed. Check that the server is running.";
+  }
+});
+</script>
+</body>
+</html>

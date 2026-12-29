@@ -97,3 +97,12 @@ Build a reliable, intelligent and scalable search engine that makes information 
 ---
 
 Velora — Discover. Understand. Explore.
+## Run it
+
+```
+python run.py
+```
+
+Then open http://127.0.0.1:8000
+
+Tests: `python -m unittest discover -s tests -t .`

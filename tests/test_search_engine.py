@@ -234,7 +234,7 @@ class TestSearchEngine(unittest.TestCase):
             for item in result["results"]
         ]        
 
-     self.assertEqual(len(returned_ids), 1)
+        self.assertEqual(len(returned_ids), 1)
 
 
 if __name__ == "__main__":

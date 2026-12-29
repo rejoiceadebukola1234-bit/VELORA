@@ -6,6 +6,7 @@ Coordinates query processing, database retrieval
 and relevance ranking.
 """
 
+import re
 from typing import Any
 
 from backend.database.search import search_documents as database_search
@@ -85,9 +86,8 @@ class SearchEngine:
         for candidate in candidates:
             ranking_document = dict(candidate)
 
-            ranking_document["content"] = candidate.get(
-                "snippet",
-                "",
+            ranking_document["content"] = re.sub(
+                r"</?mark>", "", candidate.get("snippet", "")
             )
 
             ranking_candidates.append(ranking_document)

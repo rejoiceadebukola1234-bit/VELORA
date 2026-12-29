@@ -1,0 +1,58 @@
+"""Start Velora: python run.py"""
+
+import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from backend.config import HOST, PORT
+from backend.database import create_document, initialize_database, list_documents
+from backend.engine.search_engine import search
+
+PAGE = Path(__file__).parent / "frontend" / "index.html"
+
+SAMPLES = [
+    ("https://docs.python.org/3/tutorial/", "Python Tutorial",
+     "An introduction to Python programming for beginners."),
+    ("https://developer.mozilla.org/", "MDN Web Docs",
+     "Guides for HTML, CSS and JavaScript web development."),
+    ("https://git-scm.com/doc", "Git Documentation",
+     "Learn version control with Git: commits, branches and cloning."),
+    ("https://sqlite.org/fts5.html", "SQLite FTS5",
+     "Full-text search in SQLite with BM25 ranking."),
+    ("https://wiki.termux.com/", "Termux Wiki",
+     "Using a Linux terminal and packages on Android."),
+]
+
+
+def seed():
+    initialize_database()
+    if not list_documents(limit=1):
+        for url, title, text in SAMPLES:
+            create_document(url=url, title=title, content=text, description=text)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def send(self, status, content_type, body):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        url = urlparse(self.path)
+        if url.path == "/":
+            self.send(200, "text/html; charset=utf-8", PAGE.read_bytes())
+        elif url.path == "/search":
+            query = parse_qs(url.query).get("q", [""])[0][:200]
+            body = json.dumps(search(query)).encode()
+            self.send(200, "application/json", body)
+        else:
+            self.send(404, "text/plain", b"Not found")
+
+
+if __name__ == "__main__":
+    seed()
+    print(f"Velora is running at http://{HOST}:{PORT}  (Ctrl+C to stop)")
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
