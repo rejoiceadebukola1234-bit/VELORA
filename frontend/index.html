@@ -30,6 +30,7 @@
 <div id="suggestions" class="row"></div>
 <div id="history" class="row"></div>
 <div class="row"><select id="site" hidden aria-label="Filter by site"></select></div>
+<div class="row"><button id="papers" class="chip">📄 Search research papers</button></div>
 <p id="status" class="center"></p>
 <div id="results"></div>
 <script>
@@ -110,6 +111,28 @@ $("q").oninput = () => { clearTimeout(timer); timer = setTimeout(run, 250); };
 $("q").onkeydown = (e) => { if (e.key === "Enter") { remember($("q").value); run(); } };
 $("results").onclick = () => remember($("q").value);
 $("site").onchange = render;
+
+$("papers").onclick = async () => {
+  const q = $("q").value.trim(), ticket = ++latest;
+  if (!q) { $("status").textContent = "Type a topic, author or DOI first."; return; }
+  clearTimeout(timer); remember(q);
+  $("status").textContent = "Searching papers…";
+  $("site").hidden = true; current = []; render(); showHistory();
+  try {
+    const response = await fetch("/research?q=" + encodeURIComponent(q));
+    if (!response.ok) throw new Error();
+    const papers = await response.json();
+    if (ticket !== latest) return;
+    $("status").textContent = papers.length ? `${papers.length} paper(s) from Crossref` : "No papers found.";
+    for (const paper of papers) {
+      const item = add($("results"), "article", "");
+      add(item, "a", paper.title).href = paper.url;
+      add(item, "small", paper.details);
+    }
+  } catch {
+    if (ticket === latest) $("status").textContent = "Paper search failed. Try again.";
+  }
+};
 
 const setTheme = (dark) => document.documentElement.classList.toggle("dark", dark);
 setTheme(store.get("dark", matchMedia("(prefers-color-scheme: dark)").matches));

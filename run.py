@@ -13,6 +13,7 @@ if os.getenv("VERCEL"):
     os.environ.setdefault("VELORA_DATA_DIR", "/tmp/velora")
 
 from backend.assist import correct, suggest
+from backend.research import search_papers
 from backend.config import HOST, PORT
 from backend.database import create_document, initialize_database, list_documents
 from backend.engine.search_engine import search
@@ -71,6 +72,14 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         if url.path == "/":
             self.send(200, "text/html; charset=utf-8", PAGE.read_bytes())
+        elif url.path == "/research":
+            query = parse_qs(url.query).get("q", [""])[0][:200].strip()
+            try:
+                status, data = 200, search_papers(query) if query else []
+            except Exception as error:
+                print(f"Research search failed: {error}")
+                status, data = 502, []
+            self.send(status, "application/json", json.dumps(data).encode())
         elif url.path in ("/search", "/suggest"):
             query = parse_qs(url.query).get("q", [""])[0][:200].strip()
             if url.path == "/suggest":
