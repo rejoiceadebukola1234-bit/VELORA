@@ -5,6 +5,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import os
+
+if os.getenv("VERCEL"):
+    # Vercel only allows writing inside /tmp.
+    os.environ.setdefault("VELORA_DATA_DIR", "/tmp/velora")
+
 from backend.config import HOST, PORT
 from backend.database import create_document, initialize_database, list_documents
 from backend.engine.search_engine import search
@@ -50,6 +56,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, "application/json", body)
         else:
             self.send(404, "text/plain", b"Not found")
+
+
+if os.getenv("VERCEL"):
+    seed()
 
 
 if __name__ == "__main__":
