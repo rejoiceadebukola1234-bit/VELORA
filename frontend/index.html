@@ -5,28 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Velora</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 24px 16px; }
-  h1 { text-align: center; margin-bottom: 4px; }
-  p.tag { text-align: center; opacity: .7; margin-top: 0; }
-  form { display: flex; gap: 8px; }
-  input { flex: 1; min-width: 0; padding: 12px 16px; font-size: 16px; border-radius: 24px; border: 1px solid #888; }
-  button { padding: 12px 18px; border-radius: 24px; border: 0; background: #5b3df5; color: #fff; }
-  article { margin-top: 24px; }
-  article a { font-size: 18px; }
-  small { display: block; opacity: .7; overflow-wrap: anywhere; }
+  :root { --bg:#fafaff; --card:#fff; --text:#17162b; --accent:#5b3df5; color-scheme: light; }
+  :root.dark { --bg:#0f0e1a; --card:#1b1930; --text:#eeecff; --accent:#9d8bff; color-scheme: dark; }
+  body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); max-width: 640px; margin: 0 auto; padding: 24px 16px; transition: background .3s; }
+  h1 { text-align: center; font-size: 44px; margin: 24px 0 4px; color: var(--accent); }
+  .center { text-align: center; opacity: .75; }
+  input, select, button { font: inherit; color: inherit; background: var(--card); border: 1px solid #8886; border-radius: 24px; padding: 10px 16px; }
+  #q { width: 100%; box-sizing: border-box; font-size: 17px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { font-size: 14px; padding: 6px 12px; }
+  article { background: var(--card); border-radius: 16px; padding: 16px; margin-top: 14px; animation: rise .3s both; }
+  article a { color: var(--accent); font-size: 18px; }
+  small { display: block; opacity: .65; overflow-wrap: anywhere; margin: 4px 0; }
+  #theme { float: right; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 </style>
 </head>
 <body>
+<button id="theme" class="chip">Light / Dark</button>
+<div style="clear:both"></div>
 <h1>Velora</h1>
-<p class="tag">Discover. Understand. Explore.</p>
-<form id="form">
-  <input id="q" type="search" placeholder="Search Velora" autocomplete="off">
-  <button>Search</button>
-</form>
+<p class="center">Discover. Understand. Explore.</p>
+<input id="q" type="search" placeholder="Search Velora" autocomplete="off" aria-label="Search">
+<div id="suggestions" class="row"></div>
+<div id="history" class="row"></div>
+<div class="row"><select id="site" hidden aria-label="Filter by site"></select></div>
+<p id="status" class="center"></p>
 <div id="results"></div>
 <script>
-const results = document.getElementById("results");
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} }
+};
+let current = [], timer, latest = 0;
 
 function add(parent, tag, text) {
   const el = document.createElement(tag);
@@ -34,28 +46,78 @@ function add(parent, tag, text) {
   parent.appendChild(el);
   return el;
 }
+function chip(parent, text, action) {
+  const button = add(parent, "button", text);
+  button.className = "chip";
+  button.onclick = action;
+}
+function pick(text) { $("q").value = text; run(); remember(text); }
 
-document.getElementById("form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const q = document.getElementById("q").value;
-  try {
-    const data = await (await fetch("/search?q=" + encodeURIComponent(q))).json();
-    results.replaceChildren();
-    if (!data.results.length) add(results, "p", "No results found.");
-    for (const { document: doc } of data.results) {
-      const item = add(results, "article", "");
-      const link = add(item, "a", doc.title);
-      if (/^https?:\/\//i.test(doc.url)) link.href = doc.url;
-      add(item, "small", doc.url);
-      const snippet = add(item, "div", "");
-      // Text is inserted safely; only the highlight markers become elements.
-      doc.snippet.split(/<mark>(.*?)<\/mark>/s).forEach((part, i) =>
-        add(snippet, i % 2 ? "mark" : "span", part));
-    }
-  } catch (error) {
-    results.textContent = "Search failed. Check that the server is running.";
+function showHistory() {
+  const items = store.get("history", []);
+  $("history").replaceChildren();
+  if ($("q").value || !items.length) return;
+  items.forEach((q) => chip($("history"), "↺ " + q, () => pick(q)));
+  chip($("history"), "Clear history", () => { store.set("history", []); showHistory(); });
+}
+function remember(q) {
+  q = q.trim();
+  if (q) store.set("history", [q, ...store.get("history", []).filter((x) => x !== q)].slice(0, 6));
+}
+
+function render() {
+  $("results").replaceChildren();
+  const site = $("site").value;
+  for (const { document: doc } of current) {
+    if (site && new URL(doc.url).host !== site) continue;
+    const item = add($("results"), "article", "");
+    const link = add(item, "a", doc.title);
+    if (/^https?:\/\//i.test(doc.url)) link.href = doc.url;
+    add(item, "small", doc.url);
+    const snippet = add(item, "div", "");
+    (doc.snippet || "").split(/<mark>(.*?)<\/mark>/s).forEach((part, i) =>
+      add(snippet, i % 2 ? "mark" : "span", part));
   }
-});
+}
+
+async function run() {
+  const q = $("q").value.trim(), ticket = ++latest;
+  showHistory();
+  if (!q) {
+    current = []; $("site").hidden = true; $("site").replaceChildren();
+    $("status").textContent = ""; $("suggestions").replaceChildren(); render();
+    return;
+  }
+  try {
+    const get = async (path) => (await fetch(path + "?q=" + encodeURIComponent(q))).json();
+    const [data, words] = await Promise.all([get("/search"), get("/suggest")]);
+    if (ticket !== latest) return;
+    current = data.results;
+    $("suggestions").replaceChildren();
+    words.forEach((w) => chip($("suggestions"), w, () => pick(w)));
+    $("status").textContent = !current.length ? "No results found."
+      : (data.showing ? `Showing results for “${data.showing}”. ` : "") + `${current.length} result(s)`;
+    $("site").replaceChildren(new Option("All sites", ""),
+      ...[...new Set(current.map((r) => new URL(r.document.url).host))].map((h) => new Option(h, h)));
+    $("site").hidden = !current.length;
+    render();
+  } catch {
+    if (ticket === latest) $("status").textContent = "Search failed. Check the server.";
+  }
+}
+
+$("q").oninput = () => { clearTimeout(timer); timer = setTimeout(run, 250); };
+$("q").onkeydown = (e) => { if (e.key === "Enter") { remember($("q").value); run(); } };
+$("results").onclick = () => remember($("q").value);
+$("site").onchange = render;
+
+const setTheme = (dark) => document.documentElement.classList.toggle("dark", dark);
+setTheme(store.get("dark", matchMedia("(prefers-color-scheme: dark)").matches));
+$("theme").onclick = () => {
+  const dark = !document.documentElement.classList.contains("dark");
+  setTheme(dark); store.set("dark", dark);
+};
+showHistory();
 </script>
 </body>
 </html>

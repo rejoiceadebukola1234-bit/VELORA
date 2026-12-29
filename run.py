@@ -11,6 +11,7 @@ if os.getenv("VERCEL"):
     # Vercel only allows writing inside /tmp.
     os.environ.setdefault("VELORA_DATA_DIR", "/tmp/velora")
 
+from backend.assist import correct, suggest
 from backend.config import HOST, PORT
 from backend.database import create_document, initialize_database, list_documents
 from backend.engine.search_engine import search
@@ -38,6 +39,18 @@ def seed():
             create_document(url=url, title=title, content=text, description=text)
 
 
+def answer(query):
+    data = search(query)
+    if query and not data["results"]:
+        # Try finishing a half-typed word first, then fixing the spelling.
+        guesses = suggest(query, 1)
+        fixed = guesses[0] if guesses else correct(query)
+        if fixed:
+            data = search(fixed)
+            data["showing"] = fixed
+    return data
+
+
 class Handler(BaseHTTPRequestHandler):
     def send(self, status, content_type, body):
         self.send_response(status)
@@ -50,10 +63,13 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         if url.path == "/":
             self.send(200, "text/html; charset=utf-8", PAGE.read_bytes())
-        elif url.path == "/search":
-            query = parse_qs(url.query).get("q", [""])[0][:200]
-            body = json.dumps(search(query)).encode()
-            self.send(200, "application/json", body)
+        elif url.path in ("/search", "/suggest"):
+            query = parse_qs(url.query).get("q", [""])[0][:200].strip()
+            if url.path == "/suggest":
+                data = suggest(query)
+            else:
+                data = answer(query)
+            self.send(200, "application/json", json.dumps(data).encode())
         else:
             self.send(404, "text/plain", b"Not found")
 
