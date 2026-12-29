@@ -1,5 +1,6 @@
 """Start Velora: python run.py"""
 
+import gzip
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -15,6 +16,7 @@ from backend.assist import correct, suggest
 from backend.config import HOST, PORT
 from backend.database import create_document, initialize_database, list_documents
 from backend.engine.search_engine import search
+from export import INDEX
 
 PAGE = Path(__file__).parent / "frontend" / "index.html"
 
@@ -34,7 +36,13 @@ SAMPLES = [
 
 def seed():
     initialize_database()
-    if not list_documents(limit=1):
+    if list_documents(limit=1):
+        return
+    if INDEX.exists():
+        with gzip.open(INDEX, "rt", encoding="utf-8") as file:
+            for page in json.load(file):
+                create_document(**page)
+    else:
         for url, title, text in SAMPLES:
             create_document(url=url, title=title, content=text, description=text)
 
